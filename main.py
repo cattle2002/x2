@@ -45,10 +45,21 @@ class LegModel(BaseModel):
     ata: Optional[int] = None
 
 
+class SpeedInfoModel(BaseModel):
+    speed_id: Optional[str] = None 
+    cwd_switch: Optional[bool] = None
+    cwe_switch: Optional[bool] = None
+    cct_switch: Optional[bool] = None
+
+
 class FinetuneRequest(BaseModel):
-    vessel: Optional[Vessel]
+    vessel: Optional[Vessel] = None
     legs: List[LegModel]
-    voyage_info: Optional[VoyageInfoxs]
+    voyage_info: Optional[VoyageInfoxs] = None
+    speed_info: Optional[SpeedInfoModel] = None
+    callback_url: Optional[str] = None
+     
+
 
 
 async def create_voyage_info(voyage_info: dict):
@@ -57,24 +68,30 @@ async def create_voyage_info(voyage_info: dict):
 
 
 from datetime import datetime, tzinfo
+from main import Vessel
 
+def validate_parse_req(req: FinetuneRequest):
+    if req.vessel is None:
+        raise ValueError("vessel is None")
+    if req.legs is None :
+        raise ValueError("legs is None")
+    if req.voyage_info is None:
+        raise ValueError("voyage_info is None")
+    # legs = req.legs 
+    # atd_list = sorted([leg.atd for leg in legs if leg.atd is not None]) 
+    return req.vessel,req.legs,req.voyage_info, req.speed_info,req.callback_url 
 
 @app.post("/api/finetune")
 async def finetune_without_ais(req: FinetuneRequest):
     try:
-        if req.vessel is None:
-            return {"code": resp_fails_code, "msg": "vessel is None"}
+        print(f'req:{req}') 
         uuid_str = str(uuid.uuid4())
-        legs = req.legs
+        vessel,legs, voyage_info,speed_info,callback_url = validate_parse_req(req)
         atd_list = sorted([leg.atd for leg in legs if leg.atd is not None])
         if len(atd_list) > 0:
             for ts in atd_list:
-                print(
-                    f"ts:{ts},format:{datetime.fromtimestamp(ts / 1000, tz=timezone.utc)}"
-                )
-
-        print(atd_list)
-
+                print(f"ts:{ts},format:{datetime.fromtimestamp(ts / 1000, tz=timezone.utc)}")
+        
         return {
             "code": resp_success_code,
             "msg": "ok",
